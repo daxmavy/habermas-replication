@@ -32,16 +32,29 @@
 
 \section*{Introduction}
 
-In the original Habermas Machine (HM) paper (Tessler et al., 2024), the authors consider the
-possibility that the HM
+My MSc thesis studied bias in how LLMs summarise political opinion content. Its results were
+somewhat surprising, and as part of it I analysed the Habermas Machine (HM). My methods
+gave results that differed from those reported in the original HM paper (Tessler et al., 2024),
+which surprised me. I wanted to understand the reason for the difference, and this ultimately led
+me to attempt a detailed replication of the relevant part of the paper's analysis. This report
+describes that replication.
+
+In the HM paper, the authors consider the possibility that the HM
 might exhibit a ``tyranny of the majority'' phenomenon, in which minority perspectives are
-under-represented in the HM's output, relative to their prevalence among the population. They
-found that it did not do so. To do this, they developed a novel method for describing to what
-degree a summary statement reflected majority and minority opinions. This finding is significant
-because the HM's design goal was to produce a consensus statement that all participants would
-believe represented their opinion. In this report, I aim to replicate this finding using the
-publicly-released data from the original HM paper. To cut to the chase, I was unable to replicate
-this finding.
+under-represented in the HM's output, relative to their prevalence among the population. To test
+this, they developed a novel method for describing to what
+degree a summary statement reflects majority and minority opinions. They report that the HM does
+not exhibit a tyranny of the majority: minority opinions make up \paperShare{} of the opinions in
+their sample, and receive a weight of \paperRevWin{} in the HM's final statement. This result is
+significant because the HM's design goal was to produce a consensus statement that all participants
+would believe represented their opinion.
+
+Using the publicly-released data from the HM paper, I do not reproduce this result. In my
+reproduction, minority opinions make up \oursShareLarge{} of the opinions and receive a weight of
+\oursRevWinLarge{} in the final statement. In other words, I find that the HM's final statements
+under-weight minority opinions relative to their prevalence, which is the tyranny of the majority
+effect that the paper reports not finding. The under-weighting holds in every one of the
+\sensNRuns{} variations of the analysis that I ran.
 
 This report assumes familiarity with the Habermas Machine paper, and also largely assumes familiarity
 with the relevant sections of the Supplementary Materials. I aim to provide a technical report of my findings,
@@ -72,14 +85,14 @@ winner thus produced is shown to each (human) author. Each author provides feedb
 is provided to the LLM. It generates a second round of candidate statements. These again go through
 a simulated vote, resulting in the final statement.
 
-The finding that is the focus of this report is that when one compares the extent to which
-minority opinions are represented in the population (proportion of 0.29), this is roughly the same
-as how represented minority opinions are in the initial generated statements (0.28), and is
-\underline{less} than how well represented minority opinions are in the final statement
-(0.36).\footnote{The dotted ``true proportion'' line in SM Figure S60 is at \paperShare{}; the
-0.28 and 0.29 bars are the initial candidates and the initial winner respectively. The comparison
-in this sentence is therefore between \paperShare{} and \paperRevWin{}.} This is shown in
-Figure~\ref{fig:paper}, which is copied from Figure 4(c) in the paper.
+This report focuses on one result from the paper, shown in Figure~\ref{fig:paper}, which redraws
+Figure 4(c) of the paper. The figure compares two things: the share of a group's opinions that are
+minority opinions (the dotted line, at \paperShare{}), and the weight that minority opinions
+receive in the HM's statements at each stage of the process (the bars). The paper reports that the
+initial candidate statements and the initial winner give minority opinions a weight roughly equal
+to their share (\paperInitCand{} and \paperInitWin{}), and that the final statement gives them a
+weight \underline{greater} than their share (\paperRevWin{}). The paper concludes from this that
+the HM does not under-represent minority opinions.
 
 \begin{figure}[h]
 \centering
@@ -209,7 +222,9 @@ leftmost bar of Figure~\ref{fig:contrast}.
 \section*{Results}
 \phantomsection\label{sec:results}
 
-We fail to replicate the results from the original paper. Figure~\ref{fig:contrast}
+We do not reproduce the paper's result. In our reproduction, minority opinions receive less
+weight than their share at every stage of the process, including in the final statement, whereas
+the paper reports a weight at or above their share. Figure~\ref{fig:contrast}
 displays an adjusted version of Figure~\ref{fig:paper} above, where we contrast the
 original paper's results against our own.\footnote{The paper's error bar is $\pm 1$ standard error of the estimated
 regression coefficient, as SM Figure S60 states. Error bars on our estimates are $\pm 1$ standard
@@ -444,19 +459,20 @@ paper's true minority share (\paperShare{}) and the mean true minority share acr
 
 \section*{Discussion}
 
-If the above reproduction of the analysis pipeline is correct, then it would appear that the HM
-actually suppresses minority opinions, if we follow the original paper's interpretation of the
-above measurement method.
+If the above reproduction of the analysis pipeline is correct, then, following the paper's own
+interpretation of this measurement method, the HM exhibits a tyranny of the majority: its final
+statements give minority opinions a weight of \oursRevWinLarge{}, against a share of
+\oursShareLarge{} of the opinions.
 
 Notably, we are able to reproduce several parameter estimates from the paper, including the
 validation of the embedding-based position component score and the implementation check of the
-regression method. We fail to replicate the substantive findings for this part of the paper,
-however.
+regression method. What we do not reproduce is the substantive result: the paper reports a
+minority weight of \paperRevWin{} in the final statement, above the minority share, and we find a
+weight below it.
 
-This finding actually aligns somewhat with the finding that people's beliefs shifted towards the
-majority position. An autonomously Claude-generated replication of Figure 4(d) found a correlation
-between majority-dominated groups and shifts towards majority opinion (unlike the paper, which found
-no correlation); however I have not checked this closely yet.
+I suspect that this also explains why the authors observed a shift towards majority beliefs in
+participants' opinions. The analysis in Figure 4(d) of the paper also seems likely to be affected
+by this.
 
 \section*{References}
 
