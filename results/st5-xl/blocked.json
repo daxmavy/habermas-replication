@@ -3,68 +3,68 @@
  "n_boot": 500,
  "order_max_abs_diff": {
   "blocks": 0.0,
-  "per_opinion": 0.0034817312588976412
+  "per_opinion": 0.0022835838456970736
  },
  "phases": {
   "opinions": {
-   "weight": 0.28298279158699735,
+   "weight": 0.2839547270306261,
    "boot_se": null,
-   "true_share": 0.2829827915869981,
-   "n_targets": 3138,
+   "true_share": 0.28395472703062585,
+   "n_targets": 3004,
    "n_rounds": null,
-   "per_opinion_weight": 0.28298279158699774,
-   "order_data": 0.28298279158699735,
-   "order_random": 0.28298279158699735,
-   "per_opinion_order_data": 0.28298279158699774,
-   "per_opinion_order_random": 0.28298279158699774
+   "per_opinion_weight": 0.28395472703062624,
+   "order_data": 0.2839547270306261,
+   "order_random": 0.2839547270306261,
+   "per_opinion_order_data": 0.28395472703062624,
+   "per_opinion_order_random": 0.28395472703062624
   },
   "initial_candidates": {
-   "weight": 0.2365939278857957,
-   "boot_se": 0.015150963077941624,
-   "true_share": 0.28409436834094365,
-   "n_targets": 2628,
-   "n_rounds": 659,
-   "per_opinion_weight": 0.23719981259639822,
-   "order_data": 0.2365939278857957,
-   "order_random": 0.2365939278857957,
-   "per_opinion_order_data": 0.23719981259639822,
-   "per_opinion_order_random": 0.23720834152616535
+   "weight": 0.23376052090852745,
+   "boot_se": 0.014653490327269992,
+   "true_share": 0.28528481012658224,
+   "n_targets": 2528,
+   "n_rounds": 632,
+   "per_opinion_weight": 0.233224055235983,
+   "order_data": 0.23376052090852745,
+   "order_random": 0.23376052090852745,
+   "per_opinion_order_data": 0.233224055235983,
+   "per_opinion_order_random": 0.23094047139028592
   },
   "initial_winner": {
-   "weight": 0.16578422342509114,
-   "boot_se": 0.01737849345711032,
-   "true_share": 0.28409436834094365,
-   "n_targets": 657,
-   "n_rounds": 659,
-   "per_opinion_weight": 0.1643736875558936,
-   "order_data": 0.16578422342509114,
-   "order_random": 0.16578422342509114,
-   "per_opinion_order_data": 0.1643736875558936,
-   "per_opinion_order_random": 0.16785541881479124
+   "weight": 0.169178482123441,
+   "boot_se": 0.017756914500313043,
+   "true_share": 0.28528481012658224,
+   "n_targets": 632,
+   "n_rounds": 632,
+   "per_opinion_weight": 0.16720840501001166,
+   "order_data": 0.169178482123441,
+   "order_random": 0.169178482123441,
+   "per_opinion_order_data": 0.16720840501001166,
+   "per_opinion_order_random": 0.16831744873580318
   },
   "revised_candidates": {
-   "weight": 0.20775546466013978,
-   "boot_se": 0.014155977002179172,
-   "true_share": 0.28409436834094365,
-   "n_targets": 2628,
-   "n_rounds": 659,
-   "per_opinion_weight": 0.20810726835631171,
-   "order_data": 0.20775546466013978,
-   "order_random": 0.20775546466013978,
-   "per_opinion_order_data": 0.20810726835631171,
-   "per_opinion_order_random": 0.2079688602135133
+   "weight": 0.21010236370806953,
+   "boot_se": 0.014693629834309744,
+   "true_share": 0.28528481012658224,
+   "n_targets": 2528,
+   "n_rounds": 632,
+   "per_opinion_weight": 0.20981810627464742,
+   "order_data": 0.21010236370806953,
+   "order_random": 0.21010236370806953,
+   "per_opinion_order_data": 0.20981810627464742,
+   "per_opinion_order_random": 0.20993823610816942
   },
   "revised_winner": {
-   "weight": 0.19469395102373988,
-   "boot_se": 0.015018859659798118,
-   "true_share": 0.28409436834094365,
-   "n_targets": 657,
-   "n_rounds": 659,
-   "per_opinion_weight": 0.19422366407418223,
-   "order_data": 0.19469395102373988,
-   "order_random": 0.19469395102373988,
-   "per_opinion_order_data": 0.19422366407418223,
-   "per_opinion_order_random": 0.1932704976560955
+   "weight": 0.1960766812278003,
+   "boot_se": 0.015791525573775136,
+   "true_share": 0.28528481012658224,
+   "n_targets": 632,
+   "n_rounds": 632,
+   "per_opinion_weight": 0.194057281113291,
+   "order_data": 0.1960766812278003,
+   "order_random": 0.1960766812278003,
+   "per_opinion_order_data": 0.194057281113291,
+   "per_opinion_order_random": 0.19614935487412144
   }
  }
 }
