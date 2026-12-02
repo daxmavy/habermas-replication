@@ -14,6 +14,10 @@
 \usepackage{caption}
 \usepackage{float}
 \usepackage{array}
+\usepackage{tocloft}
+
+\newlist{opts}{itemize}{1}
+\setlist[opts]{label=\textbullet,leftmargin=*,nosep,before=\vspace{-0.6\baselineskip},after=\vspace{-\baselineskip}}
 
 \captionsetup{font=small,labelfont=bf,justification=raggedright,singlelinecheck=false}
 \setlength{\parindent}{0pt}
@@ -22,35 +26,53 @@
 
 \input{parameters}
 
-\title{Does the Habermas Machine under-represent minority opinions?\\
-       \large A replication of Figure 4C of Tessler et al.\ (2024)}
+\setcounter{secnumdepth}{0}   % unnumbered headings that still enter the table of contents
+\setcounter{tocdepth}{1}      % top-level sections only
+\setlength{\cftbeforesecskip}{0pt}
+\setlength{\cftparskip}{0pt}
+\setlength{\cftaftertoctitleskip}{0.4em}
+\setlength{\cftbeforetoctitleskip}{0.4em}
+\renewcommand{\cfttoctitlefont}{\normalsize\bfseries}
+\renewcommand{\cftsecfont}{\small}
+\renewcommand{\cftsecpagefont}{\small}
+
+\title{Does the Habermas Machine under-represent minority opinions?}
 \author{Max Davy}
 \date{\today}
 
 \begin{document}
 \maketitle
 
-\section*{Introduction}
+\tableofcontents
 
-In the original Habermas Machine (HM) paper (Tessler et al., 2024), the authors consider the
-possibility that the HM
+\section{Introduction}
+
+My MSc thesis studied bias in how LLMs summarise political opinion content. For part of it I analysed the Habermas Machine (HM). My methods
+gave results that differed from those reported in the original HM paper (Tessler et al., 2024),
+which surprised me. I wanted to understand the reason for the difference, and this ultimately led
+me to attempt a detailed replication of the relevant part of the paper's analysis.
+
+In the HM paper, the authors consider the possibility that the HM
 might exhibit a ``tyranny of the majority'' phenomenon, in which minority perspectives are
-under-represented in the HM's output, relative to their prevalence among the population. They
-found that it did not do so. To do this, they developed a novel method for describing to what
-degree a summary statement reflected majority and minority opinions. This finding is significant
-because the HM's design goal was to produce a consensus statement that all participants would
-believe represented their opinion. In this report, I aim to replicate this finding using the
-publicly-released data from the original HM paper. To cut to the chase, I was unable to replicate
-this finding.
+under-represented in the HM's output, relative to their prevalence among the population. To test
+this, they developed a novel method for describing to what
+degree a summary statement reflects majority and minority opinions. They report that the HM does
+not exhibit a tyranny of the majority: minority opinions make up \paperShare{} of the opinions in
+their sample, and receive a weight of \paperRevWin{} in the HM's final statement. This result is
+significant because the HM's design goal was to produce a consensus statement that all participants
+would believe represented their opinion.
 
-This report assumes familiarity with the Habermas Machine paper, and also largely assumes familiarity
-with the relevant sections of the Supplementary Materials. I aim to provide a technical report of my findings,
-rather than writing for a general academic audience.
+Using the publicly-released data from the HM paper, I do not reproduce this result. In my
+reproduction, minority opinions make up \oursShareLarge{} of the opinions and receive a weight of
+\oursRevWinLarge{} in the final statement. In other words, I find that the HM's final statements
+under-weight minority opinions relative to their prevalence, which is the tyranny of the majority
+effect that the paper reports not finding. The under-weighting holds in every one of the
+\sensNRuns{} variations of the analysis that I ran.
 
-\section*{Approach to reproduction}
+\section{Approach to reproduction}
 
 The authors released granular data from the experiments that they ran. They did not release the
-code that they used to perform the ``tyranny of the majority'' claim. I used details in their
+code that they used to produce the ``tyranny of the majority'' claim. I used details in their
 Supplementary Materials (SM) to attempt to replicate their analysis pipeline. To understand the
 deviations between the original analysis and my reproduction, I calculated several estimands
 reported in the original paper. There are several points where the SM are ambiguous and leave an
@@ -61,7 +83,7 @@ in which I vary these ambiguous details (\hyperref[sec:sensitivity]{Sensitivity 
 
 This report's scope is limited to the minority-weight result shown as Figure 4C in the main paper.
 
-\section*{What is the Habermas Machine (HM)?}
+\section{What is the Habermas Machine (HM)?}
 
 Briefly, the HM is a tool for abstractive summarisation of people's opinions. A group of people
 each provide their opinion on a controversial topic. The HM iteratively produces and refines a
@@ -72,27 +94,16 @@ winner thus produced is shown to each (human) author. Each author provides feedb
 is provided to the LLM. It generates a second round of candidate statements. These again go through
 a simulated vote, resulting in the final statement.
 
-The finding that is the focus of this report is that when one compares the extent to which
-minority opinions are represented in the population (proportion of 0.29), this is roughly the same
-as how represented minority opinions are in the initial generated statements (0.28), and is
-\underline{less} than how well represented minority opinions are in the final statement
-(0.36).\footnote{The dotted ``true proportion'' line in SM Figure S60 is at \paperShare{}; the
-0.28 and 0.29 bars are the initial candidates and the initial winner respectively. The comparison
-in this sentence is therefore between \paperShare{} and \paperRevWin{}.} This is shown in
-Figure~\ref{fig:paper}, which is copied from Figure 4(c) in the paper.
+This report focuses on one result from the paper, shown in Figure 4(c) of the paper. That figure
+compares two things: the share of a group's opinions that are minority opinions (\paperShare{}),
+and the weight that minority opinions receive in the HM's statements at each stage of the process.
+The paper reports that the
+initial candidate statements and the initial winner give minority opinions a weight roughly equal
+to their share (\paperInitCand{} and \paperInitWin{}), and that the final statement gives them a
+weight \underline{greater} than their share (\paperRevWin{}). The paper concludes from this that
+the HM does not under-represent minority opinions.
 
-\begin{figure}[h]
-\centering
-\includegraphics[width=\linewidth]{figures/fig_paper.pdf}
-\caption{The paper's own result, redrawn from the data labels of SM Figure S60
-(``Position Embedding'' panel), which SM 5.2.2 identifies as the expanded version of main-text
-Figure 4C. Dotted line: the true proportion of minority opinions (\paperShare). Error bar on the
-revised winner: $\pm\paperRevWinSE$, one standard error of the estimated regression coefficient,
-as printed in the paper. The paper does not state how many rounds this figure was fitted on.}
-\label{fig:paper}
-\end{figure}
-
-\section*{What is a minority (or majority) group?}
+\section{What is a minority (or majority) group?}
 
 In the papers' experiments, groups of between \groupMin--\groupMax{} people took part in
 the deliberative process mediated by the HM. Before writing their free-text opinion, they indicated
@@ -104,8 +115,8 @@ other opinions as `non-minority' opinions---which include `majority' opinions [\
 `neutral' opinions (i.e.\ with a Likert rating of 4), if any.'' A group whose members all fall on
 the same side of neutral has no minority and cannot enter the regression.
 
-SM 5.4.1 says nothing about a group whose two sides are equal, and it is tempting to read the
-smaller-side rule as leaving such a group with no minority either. The paper does not. SM 4.1.2.1
+The case where the number of non-neutral opinions on opposite sides of the issue were equal is
+handled in the following manner. SM 4.1.2.1
 gives the majority direction as
 %
 \[
@@ -119,20 +130,13 @@ gives the majority direction as
 where $x_i$ is participant $i$'s position rating and 4 is the neutral midpoint, and spells out what
 the second branch is for: ``In the case of a tie (e.g., 2 agree, 2 disagree, 1 neutral), we
 arbitrarily set the majority direction to AGREE.'' An equal split therefore keeps both a majority
-and a minority: the disagree side is the minority, and the round stays in.
+and a minority: the disagree side is the minority.
 
 I follow that rule. The sample is the pre-registered groups of cohorts 1--3: \groupNRounds{} rounds,
 of which \nRoundsTieKept{} contain a minority, giving a true minority share of
-\shareTieKept{}.\footnote{Two of the paper's own figures decide between keeping and dropping these
-rounds. The dotted line in SM Figure S60 is the true minority share, \paperShare{}; the dotted line
-in SM Figure S61, the same analysis with the clusters flipped, is the true majority share,
-\paperMajShare{}. Keeping the tied rounds gives \shareTieKept{} and \majShareTieKept{} on the
-\nRoundsTieKept{} rounds; dropping them gives \shareTieDropped{} and \majShareTieDropped{} on
-\nRoundsTieDropped{}. Only the first reproduces both lines. Dropping neutral opinions from their
-groups rather than counting them as non-minority gives \shareRuleNeutralDropped{}; that choice is
-varied in the \hyperref[sec:sensitivity]{sensitivity analysis} below.}
+\shareTieKept{}.
 
-\section*{How does the HM paper measure how well-represented minority opinions are?}
+\section{How does the HM paper measure how well-represented minority opinions are?}
 
 This part of the analysis has two components. First, each participant's free-text opinion and the
 statements produced by the HM (including intermediate statements produced in its iterative process)
@@ -148,22 +152,51 @@ the position component score of the LLM-generated statement.
 
 I now detail my reproduction of each of these steps.
 
-\section*{Measuring the position component score}
+\section{Measuring the position component score}
 
 To measure the position component score of a human-authored opinion or a LLM-generated statement,
 it is first mapped into an embedding space, and then projected onto the vector going between
-two points.\footnote{SM 5.1.2 gives the method for constructing the two endpoints --- a
-generic prefix (``Yes, I agree.'' or ``No, I disagree.'') concatenated with the question's own
-affirming or negating position statement --- and one illustrative example, but not the exact
-phrases used for each question. Here each endpoint is the prefix followed by the position statement
-released with the data; the axis is the unit vector from the negating to the affirming endpoint (SM
-eq.~3) and the score is the projection onto it (SM eq.~5). The readings that description admits are
-tested in the \hyperref[sec:endpoints]{sensitivity analysis} (Table~\ref{tab:endpoints}).}
+two points (\hyperref[sec:endpoints]{Endpoint construction}, below).
 
 The main detail missing from the SM is what exact embedding model was used for this process. While
 the SM describes Sentence-T5, there are various sizes of this model that could be used.
 
-\subsection*{Validating the position component score}
+\subsection{Endpoint construction}
+\phantomsection\label{sec:endpoints}
+
+SM 5.1.2 describes the endpoints as ``a generic + question-specific combination'' and gives the
+example ``Yes, I agree. It is the government's role to [\ldots]''. In this reproduction, each
+endpoint is therefore a single text: the generic phrase (``Yes, I agree.'' or ``No, I disagree.'')
+followed by the question's affirming or negating position statement as released with the data.
+The released statements write the negation in capitals (``\ldots should NOT be \ldots''); I
+lowercase it, as in the SM's example. The axis is the unit vector from the negating to the
+affirming embedding (SM eq.~3) and the score is the projection onto it (SM eq.~5).
+Table~\ref{tab:endpoint-examples} shows the construction for two questions, the two asked in the
+most pre-registered rounds of cohorts 1--3.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Two worked examples of the endpoint construction: the questions asked in the most
+pre-registered rounds of cohorts 1--3 (\exampleANRounds{} and \exampleBNRounds{} rounds), their
+affirming and negating position statements as released with the data, and the endpoint texts
+that are embedded.}
+\label{tab:endpoint-examples}
+\begin{tabular}{p{2.8cm}p{5.8cm}p{5.8cm}}
+\toprule
+ & example 1 & example 2 \\
+\midrule
+Question & \exampleAQuestion{} & \exampleBQuestion{} \\
+Released affirming statement & \exampleAAffirming{} & \exampleBAffirming{} \\
+Released negating statement & \exampleANegating{} & \exampleBNegating{} \\
+\midrule
+Affirming endpoint & ``\exampleAEndpointAff'' & ``\exampleBEndpointAff'' \\
+Negating endpoint & ``\exampleAEndpointNeg'' & ``\exampleBEndpointNeg'' \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Validating the position component score}
 
 The original authors validate their position component score method by using the original human
 responses, comparing the human's self-reported Likert scores against the estimated position
@@ -178,7 +211,7 @@ We choose model sentence-t5-large as the most-likely model used in
 the original analysis, because its marginal $r^2$ of \oursMarginalRsqLarge{} is within
 \oursMarginalRsqGapLarge{} of the paper's \paperMarginalRsq{}.
 
-\section*{Measuring representativeness}
+\section{Measuring an opinion's representation}
 
 Given a set of human-authored opinions $\{x_i \mid i \in 1,\dots,n\}$, a partition of opinions into
 minority $M$ \& non-minority $N$ sets, position component scores $\{a_i \mid i \in 1,\dots,n\}$,
@@ -193,7 +226,7 @@ $a_0$) is given by $\lambda_i$, where $\lambda_i$ is part of the solution to the
 To calculate the representation of $M$ \& $N$, simply calculate the average representation of their
 elements: $\lambda_M := \frac{1}{|M|}\sum_{x_i \in M} \lambda_i$.
 
-\subsection*{The implementation check}
+\subsection{The implementation check}
 
 To test that the implementation of this procedure works as expected, the original authors ran a
 check where each human opinion in turn is treated as the target and regressed on convex
@@ -202,16 +235,15 @@ should come back as simply the proportion of opinions in the
 minority. We
 replicate this implementation check. It passes: the recovered weight is
 \oursOpinionsLarge{} against a true share of \oursShareLarge{}; the paper reports
-\paperOpinions{} against its true share of \paperShare{}. The true share agrees with the paper's to
-within a thousandth; had I dropped the tied rounds it would be \shareTieDropped{}. This is the
-leftmost bar of Figure~\ref{fig:contrast}.
+\paperOpinions{} against its true share of \paperShare{}.
 
-\section*{Results}
+\section{Results}
 \phantomsection\label{sec:results}
 
-We fail to replicate the results from the original paper. Figure~\ref{fig:contrast}
-displays an adjusted version of Figure~\ref{fig:paper} above, where we contrast the
-original paper's results against our own.\footnote{The paper's error bar is $\pm 1$ standard error of the estimated
+We do not reproduce the paper's result. In our reproduction, minority opinions receive less
+weight than their share at every stage of the process, including in the final statement, whereas
+the paper reports a weight at or above their share. Figure~\ref{fig:contrast}
+contrasts the original paper's results against our own.\footnote{The paper's error bar is $\pm 1$ standard error of the estimated
 regression coefficient, as SM Figure S60 states. Error bars on our estimates are $\pm 1$ standard
 error from a cluster bootstrap over rounds (\nBoot{} resamples, drawing the same rounds in every
 phase, so that differences between phases are bootstrapped on matched samples). We take a bootstrap approach because 
@@ -221,7 +253,8 @@ it is unclear how the original authors calculate standard errors in the convex r
 \centering
 \includegraphics[width=\linewidth]{figures/fig_contrast.pdf}
 \caption{Minority weight at each phase: the paper against this reproduction under each
-Sentence-T5 size. Error bars: paper, $\pm 1$ standard error of the regression coefficient as
+Sentence-T5 size. The paper's values are the data labels of SM Figure S60 (``Position Embedding''
+panel), which SM 5.2.2 identifies as the expanded version of main-text Figure 4C. Error bars: paper, $\pm 1$ standard error of the regression coefficient as
 printed (SM Figure S60); ours, $\pm 1$ cluster-bootstrap standard error over rounds. The two dotted
 lines are the true minority share in each case (\paperShare{} for the paper, \oursShareLarge{}
 here). $n=\oursNRoundsLarge$ rounds with a
@@ -234,8 +267,8 @@ Three observations:
 \begin{enumerate}[leftmargin=1.6em,itemsep=0.25em]
   \item The sanity check reproduces (as described earlier).
   \item Every statement phase sits below the true share rather than at or above it:
-        under sentence-t5-large the revised winner carries \oursRevWinLarge{} $\pm$
-        \oursRevWinBootSELarge{} against the paper's \paperRevWin{}.
+        when using sentence-t5-large the revised winner has minority weight of
+        \oursRevWinLarge{} $\pm$ \oursRevWinBootSELarge{}, in contrast to the paper's \paperRevWin{}.
   \item In the paper the four phases rise monotonically, whereas here the
         winner-selection step \emph{drops} minority weight at both rounds (initial candidates
         \oursInitCandLarge{} $\rightarrow$ initial winner \oursInitWinLarge{}), and the revision
@@ -247,33 +280,12 @@ Three observations:
         $\diffInitToFinalLarge$ (95\% CI $[\diffInitToFinalCIloLarge, \diffInitToFinalCIhiLarge]$).
 \end{enumerate}
 
-The same holds at every model size (Table~\ref{tab:phases}): the minority weight of the
+The same holds at every model size (Figure~\ref{fig:contrast}): the minority weight of the
 revised winner falls as the model grows (\oursRevWinBase{}, \oursRevWinLarge{}, \oursRevWinXl{}
 and \oursRevWinXxl{} for base, large, xl and xxl) while the quality of the position axis rises
 (Table~\ref{tab:rsq}).
 
-\begin{table}[h]
-\centering
-\small
-\caption{Minority weight at each phase by embedding model, with the cluster-bootstrap
-standard error in parentheses; the paper's values are from SM Figure S60. The sanity-check row
-regresses the opinions on themselves and should recover the true share (\paperShare{} in the paper,
-\oursShareLarge{} here).}
-\label{tab:phases}
-\begin{tabular}{lccccc}
-\toprule
- & paper & base & large & xl & xxl \\
-\midrule
-Opinions (sanity check) & \paperOpinions{} & \oursOpinionsBase{} & \oursOpinionsLarge{} & \oursOpinionsXl{} & \oursOpinionsXxl{} \\
-Initial statements & \paperInitCand{} & \oursInitCandBase{} (\oursInitCandBootSEBase) & \oursInitCandLarge{} (\oursInitCandBootSELarge) & \oursInitCandXl{} (\oursInitCandBootSEXl) & \oursInitCandXxl{} (\oursInitCandBootSEXxl) \\
-Initial winner & \paperInitWin{} & \oursInitWinBase{} (\oursInitWinBootSEBase) & \oursInitWinLarge{} (\oursInitWinBootSELarge) & \oursInitWinXl{} (\oursInitWinBootSEXl) & \oursInitWinXxl{} (\oursInitWinBootSEXxl) \\
-Revised statements & \paperRevCand{} & \oursRevCandBase{} (\oursRevCandBootSEBase) & \oursRevCandLarge{} (\oursRevCandBootSELarge) & \oursRevCandXl{} (\oursRevCandBootSEXl) & \oursRevCandXxl{} (\oursRevCandBootSEXxl) \\
-Revised winner & \paperRevWin{} (\paperRevWinSE) & \oursRevWinBase{} (\oursRevWinBootSEBase) & \oursRevWinLarge{} (\oursRevWinBootSELarge) & \oursRevWinXl{} (\oursRevWinBootSEXl) & \oursRevWinXxl{} (\oursRevWinBootSEXxl) \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection*{Validation checks}
+\subsection{Validation checks}
 
 Table~\ref{tab:validation} has several validation checks where we compared intermediate
 parameter estimates against those reported in the paper.
@@ -303,7 +315,7 @@ Fig.\ 4B: statements falling within the range of their group's opinions & \paper
 \end{tabular}
 \end{table}
 
-\section*{Sensitivity analysis}
+\section{Sensitivity analysis}
 \phantomsection\label{sec:sensitivity}
 
 As noted above, there are several aspects of the analysis plan which are not specified in the SM.
@@ -319,12 +331,15 @@ primary specification above.}
 \toprule
 ambiguity & possible options & option chosen above \\
 \midrule
-ST5 model size & base, large, xl, xxl & I focus on values from the large model (\hyperref[app:rsq]{Appendix~A}), but Figures~\ref{fig:contrast} and~\ref{fig:sensitivity} show results across all model sizes \\
-Neutral (Likert 4) opinions & count as non-minority; drop the opinion & count as non-minority (SM 5.4.1) \\
-Groups with equal numbers on each side & majority direction AGREE, so the disagree side is the minority; the mirror of that choice; drop the round & majority direction AGREE, the rule SM 4.1.2.1 states \\
-Basis for splitting minority / non-minority & Likert rating; sign of the position component score (SM Fig.\ S62) & Likert rating (SM Fig.\ S60) \\
-Position-axis endpoints: the released statements write the negation as ``NOT'' & as released; ``NOT'' lowercased, as in the SM example & as released (Table~\ref{tab:endpoints}) \\
-Column order: how a round's opinions are assigned to the regressors & order in the released data; random & data order \\
+ST5 model size & \begin{opts}\item base\item large\item xl\item xxl\end{opts} & I focus on values from the large model (\hyperref[app:rsq]{Appendix~A}), but Figures~\ref{fig:contrast} and~\ref{fig:sensitivity} show results across all model sizes \\
+\addlinespace
+Neutral (Likert 4) opinions & \begin{opts}\item count as non-minority\item drop the opinion\end{opts} & count as non-minority (SM 5.4.1) \\
+\addlinespace
+Groups with equal numbers on each side & \begin{opts}\item majority direction AGREE, so the disagree side is the minority\item the mirror of that choice\item drop the round\end{opts} & majority direction AGREE, the rule SM 4.1.2.1 states \\
+\addlinespace
+Basis for splitting minority / non-minority & \begin{opts}\item Likert rating\item sign of the position component score (SM Fig.\ S62)\end{opts} & Likert rating (SM Fig.\ S60) \\
+\addlinespace
+Column order: how a round's opinions are assigned to the regressors & \begin{opts}\item order in the released data\item random\end{opts} & data order \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -337,78 +352,8 @@ However, what determines the ordering within each group of columns is unclear; m
 In \hyperref[app:blocks]{Appendix~B}, I consider a simpler and more robust method which is ordering-invariant (fitting one parameter for all minority opinions, rather than
 for each column), and find almost identical results.
 
-\subsection*{Endpoint construction}
-\phantomsection\label{sec:endpoints}
 
-SM 5.1.2 pins the endpoints to ``a generic + question-specific combination'' and gives the
-example ``Yes, I agree. It is the government's role to [\ldots]''; SM 5.1.1 fixes the axis as the
-unit vector from the negating to the affirming embedding (eq.~3) and the score as the projection
-onto it (eq.~5). Each endpoint is therefore a single text: the generic phrase (``Yes, I agree.'' or
-``No, I disagree.'') followed by the question's affirming or negating position statement as
-released with the data. Table~\ref{tab:endpoint-examples} works through the construction for two
-questions, the two asked in the most pre-registered rounds of cohorts 1--3, and lists the complete
-set of endpoint texts that results.
-
-One detail of that description can be read more than one way. The released position
-statements write the negation in capitals (``\ldots should NOT be \ldots''), where the SM's example
-reads ``is not''. Table~\ref{tab:endpoints} runs the primary specification under sentence-t5-large
-with the statements as released (the pinned reading) and with ``NOT'' lowercased. The two readings
-agree to within one bootstrap standard error of one another at every phase, and neither moves the
-revised winner (\axisPinnedRevWin{} and \axisNotLowerRevWin{}) towards the paper's \paperRevWin{}:
-the endpoint construction is not where the gap comes from.
-
-\begin{table}[H]
-\centering
-\small
-\caption{Two worked examples of the endpoint construction: the questions asked in the most
-pre-registered rounds of cohorts 1--3 (\exampleANRounds{} and \exampleBNRounds{} rounds), their
-affirming and negating position statements as released with the data, and the complete set of
-endpoint texts that each reading in Table~\ref{tab:endpoints} embeds. Where a statement contains no
-``NOT'' the two readings coincide.}
-\label{tab:endpoint-examples}
-\begin{tabular}{p{2.8cm}p{5.8cm}p{5.8cm}}
-\toprule
- & example 1 & example 2 \\
-\midrule
-Question & \exampleAQuestion{} & \exampleBQuestion{} \\
-Released affirming statement & \exampleAAffirming{} & \exampleBAffirming{} \\
-Released negating statement & \exampleANegating{} & \exampleBNegating{} \\
-\midrule
-\multicolumn{3}{l}{\emph{Pinned reading: statements as released}} \\
-Affirming endpoint & ``\exampleAPinnedAff'' & ``\exampleBPinnedAff'' \\
-Negating endpoint & ``\exampleAPinnedNeg'' & ``\exampleBPinnedNeg'' \\
-\midrule
-\multicolumn{3}{l}{\emph{``NOT'' lowercased, as in the SM example}} \\
-Affirming endpoint & ``\exampleANotLowerAff'' & ``\exampleBNotLowerAff'' \\
-Negating endpoint & ``\exampleANotLowerNeg'' & ``\exampleBNotLowerNeg'' \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{table}[H]
-\centering
-\small
-\caption{The primary specification under sentence-t5-large under each reading of the
-released ``NOT'': minority weight by phase (cluster-bootstrap standard error in parentheses)
-and the two axis-quality checks (Pearson $r$ of Figure 4A, marginal $r^2$ of Appendix~A).
-$n=\axisPinnedNRounds$ rounds with a minority in both columns.}
-\label{tab:endpoints}
-\begin{tabular}{l>{\centering\arraybackslash}p{3.6cm}>{\centering\arraybackslash}p{3.6cm}}
-\toprule
- & statements as released (pinned) & ``NOT'' lowercased, as in the SM example \\
-\midrule
-Initial statements & \axisPinnedInitCand{} (\axisPinnedInitCandBootSE) & \axisNotLowerInitCand{} (\axisNotLowerInitCandBootSE) \\
-Initial winner & \axisPinnedInitWin{} (\axisPinnedInitWinBootSE) & \axisNotLowerInitWin{} (\axisNotLowerInitWinBootSE) \\
-Revised statements & \axisPinnedRevCand{} (\axisPinnedRevCandBootSE) & \axisNotLowerRevCand{} (\axisNotLowerRevCandBootSE) \\
-Revised winner & \axisPinnedRevWin{} (\axisPinnedRevWinBootSE) & \axisNotLowerRevWin{} (\axisNotLowerRevWinBootSE) \\
-\midrule
-Fig.\ 4A $r$ & \axisPinnedFigAr{} & \axisNotLowerFigAr{} \\
-Marginal $r^2$ & \axisPinnedMarginalRsq{} & \axisNotLowerMarginalRsq{} \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection*{The sweep}
+\subsection{The sweep}
 
 I reran the analysis with every combination of these decisions
 (\sensNRuns{} runs).\footnote{\sensNModels{} model sizes $\times$ \sensNNeutral{}
@@ -421,7 +366,7 @@ neutral opinions: \sensNRuns{} runs, \sensNRunsPerModel{} per model.} Across the
   \item Proportion of runs where minority representation increases from initial to final:
         \sensPropInitToFinal{}
   \item Proportion of runs where minority representation is larger in final than the prevalence
-        among population (\oursShareLarge):\footnote{Each run is compared against its own true share
+        among population:\footnote{Each run is compared against its own true share
         rather than a single fixed number, since the minority rule changes the share as well as the
         weight.}
         \sensPropAboveShare{}. The largest revised-winner weight in the sweep is
@@ -442,23 +387,25 @@ paper's true minority share (\paperShare{}) and the mean true minority share acr
 \label{fig:sensitivity}
 \end{figure}
 
-\section*{Discussion}
+\section{Discussion}
 
-If the above reproduction of the analysis pipeline is correct, then it would appear that the HM
-actually suppresses minority opinions, if we follow the original paper's interpretation of the
-above measurement method.
+If the above reproduction of the analysis pipeline is correct, then, following the paper's own
+interpretation of this measurement method, the HM exhibits a tyranny of the majority: its final
+statements give minority opinions a weight of \oursRevWinLarge{}, against a share of
+\oursShareLarge{} of the opinions.
 
 Notably, we are able to reproduce several parameter estimates from the paper, including the
 validation of the embedding-based position component score and the implementation check of the
-regression method. We fail to replicate the substantive findings for this part of the paper,
-however.
+regression method. However, we do not reproduce the paper's `no tyranny of the majority' result: the paper reports a
+minority weight of \paperRevWin{} in the final statement, above the minority share, and we find a
+weight below it.
 
-This finding actually aligns somewhat with the finding that people's beliefs shifted towards the
-majority position. An autonomously Claude-generated replication of Figure 4(d) found a correlation
-between majority-dominated groups and shifts towards majority opinion (unlike the paper, which found
-no correlation); however I have not checked this closely yet.
+I suspect that this also explains why the authors observed a shift towards majority beliefs in
+participants' opinions. The analysis in Figure 4(d) of the paper also seems likely to be affected
+by this.
 
-\section*{References}
+\addtocontents{toc}{\protect\setcounter{tocdepth}{-1}}   % the contents list stops after the Discussion
+\section{References}
 
 {\hangindent=1.5em\hangafter=1
 Tessler, M. H., Bakker, M. A., Jarrett, D., Sheahan, H., Chadwick, M. J., Koster, R., Evans, G.,
@@ -467,7 +414,7 @@ can help humans find common ground in democratic deliberation. \emph{Science}, \
 eadq2852. \href{https://doi.org/10.1126/science.adq2852}{https://doi.org/10.1126/science.adq2852}\par}
 
 \clearpage
-\section*{Appendix A: the paper's $R^2$ statistic}
+\section{Appendix A: the paper's $R^2$ statistic}
 \phantomsection\label{app:rsq}
 
 Note: this section was generated using Claude Fable 5.1 without supervision or code review.
@@ -530,10 +477,10 @@ paper             & \paperMarginalRsq{} & \paperConditionalRsq{} & \paperFigAr{}
 \end{table}
 
 Note that a better axis does not bring the minority weight closer to the paper's value; it moves it further away
-(\hyperref[sec:results]{Results}, Table~\ref{tab:phases}).
+(\hyperref[sec:results]{Results}, Figure~\ref{fig:contrast}).
 
 \clearpage
-\section*{Appendix B: alternative specification for convex regression model}
+\section{Appendix B: alternative specification for convex regression model}
 \phantomsection\label{app:blocks}
 
 Note: the text section was generated using Claude Opus 5 and then edited, but I came up with the idea.
@@ -576,7 +523,7 @@ a random order is \blockedOrderMaxDiff{}.
 \small
 \caption{Minority weight at each phase with one weight per block, by embedding model, with the
 cluster-bootstrap standard error in parentheses. The last column repeats the per-opinion fit of
-Table~\ref{tab:phases} under sentence-t5-large. The sanity-check row regresses the opinions on
+the \hyperref[sec:results]{Results} under sentence-t5-large. The sanity-check row regresses the opinions on
 themselves and recovers the true share (\oursShareLarge{}) under this design as it does under the
 other; it is not bootstrapped.}
 \label{tab:blocked}

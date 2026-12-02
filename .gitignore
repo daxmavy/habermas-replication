@@ -8,6 +8,7 @@ notebooks/*.log
 report/*.aux
 report/*.log
 report/*.out
+report/*.toc
 
 # local scratch
 .venv-light/

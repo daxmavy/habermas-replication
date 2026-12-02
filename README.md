@@ -36,7 +36,7 @@ and figure can be read on GitHub without running anything: `notebooks/prepare.ip
 dataset and the tables it builds from it, `notebooks/analysis.ipynb` computes the minority weights
 for one embedding model and is committed showing the sentence-t5-large run (`results/` keeps the
 executed copy of every run), and
-`notebooks/report.ipynb` collects the four runs, draws the three figures into `report/figures/` and
+`notebooks/report.ipynb` collects the four runs, draws the two figures into `report/figures/` and
 writes `report/parameters.tex`, after which `report` builds the PDF.
 
 `embed` is the slow step. Its cache is resumable: it writes one parquet file per chunk and
