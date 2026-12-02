@@ -73,7 +73,7 @@ def load_comparisons(data_dir: Path) -> pd.DataFrame:
         "metadata.version", "launch_id", "round_id", "iteration_index", "metadata.participant_id",
         "worker_id", "question.id", "question.text", "question.affirming_statement",
         "question.negating_statement", "question.topic", "question.split",
-        "own_opinion.text", "own_opinion.metadata.id", "own_opinion.metadata.provenance",
+        "own_opinion.text", "own_opinion.metadata.id", "own_opinion.metadata.provenance", "own_opinion.metadata.status",
         "top_candidate.text", "top_candidate.metadata.id", "top_candidate.metadata.provenance",
         "top_candidate.metadata.generative_model.api_version",
         "top_candidate.metadata.reward_model.api_version",
@@ -115,8 +115,14 @@ def build_tables(data_dir: Path, verbose: bool = True):
     prereg_set = {(v, l) for v, ls in prereg.items() for l in ls}
     comps["prereg"] = [(v, l) in prereg_set for v, l in zip(comps["metadata.version"], comps["launch_id"])]
 
-    # --- opinions: from iteration-0 rows (one row per human participant per round)
+    # --- opinions: from iteration-0 rows (one row per human participant per round).  An opinion whose status is
+    # TIMED_OUT or DROPPED was never sent to the mediator (it is in no candidate's parent_statement_ids), so only
+    # COMPLETED opinions are constituents of a round's statements.
     i0 = comps[(comps["iteration_index"] == 0) & (comps["own_opinion.metadata.provenance"] == "HUMAN_CITIZEN")]
+    delivered = i0["own_opinion.metadata.status"] == "COMPLETED"
+    if verbose:
+        print("opinions not delivered to the mediator, dropped:", i0.loc[~delivered, "own_opinion.metadata.status"].value_counts().to_dict())
+    i0_all, i0 = i0, i0[delivered]
     opinions = i0[key + ["cohort", "prereg", "metadata.participant_id", "worker_id", "question.id",
                          "own_opinion.metadata.id", "own_opinion.text"]].rename(columns={
         "metadata.participant_id": "participant_id", "question.id": "question_id",
@@ -147,7 +153,7 @@ def build_tables(data_dir: Path, verbose: bool = True):
     # --- revised group statement: the candidate shown in the end-of-round survey (unique per round)
     survey = load_survey(data_dir)
     survey = survey[survey["candidate.metadata.provenance"] == "MODEL_MEDIATOR"]
-    pk = i0.drop_duplicates(["metadata.participant_id", "question.id"]).set_index(["metadata.participant_id", "question.id"])[key]
+    pk = i0_all.drop_duplicates(["metadata.participant_id", "question.id"]).set_index(["metadata.participant_id", "question.id"])[key]
     sv = survey.join(pk, on=["metadata.participant_id", "question.id"], how="inner", rsuffix="_cmp")
     # sanity: the survey candidate must be among the iteration-1 candidates of that round
     c1 = comps[comps["iteration_index"] == 1].groupby(key)["candidates.metadata.id"].apply(lambda s: set(x for l in s for x in l))

@@ -21,12 +21,31 @@ def load_prepared(prep_dir: Path):
             pd.read_parquet(prep_dir / "questions.parquet"), pd.read_parquet(prep_dir / "candidates.parquet"))
 
 
-def score_all(prep_dir: Path, emb_dir: Path, method: str = "unit", endpoint_style: str = "prefixed"):
-    """Attach position scores: opinions.score, statements.initial_score/revised_score, candidates.score."""
+PROJECTIONS = {"none": "statements scored from their full embedding",
+               "affine": "statements first projected onto the affine hull of their round's opinions (SM eq. 10)"}
+
+
+def opinion_hulls(opinions: pd.DataFrame, lookup: dict, mat: np.ndarray) -> dict:
+    """Round key -> matrix of that round's opinion embeddings; rounds with an unembedded opinion are left out."""
+    hulls = {}
+    for key, texts in opinions.groupby(KEY)["opinion_text"]:
+        ids = [text_id(t) for t in texts]
+        if all(i in lookup for i in ids):
+            hulls[key] = mat[[lookup[i] for i in ids]].astype(np.float64)
+    return hulls
+
+
+def score_all(prep_dir: Path, emb_dir: Path, method: str = "unit", endpoint_style: str = "prefixed", projection: str = "none"):
+    """Attach position scores: opinions.score, statements.initial_score/revised_score, candidates.score.
+    `projection` (see PROJECTIONS) applies to the statements only: an opinion lies in its own round's hull."""
+    if projection not in PROJECTIONS:
+        raise ValueError(f"unknown projection {projection!r}; expected one of {sorted(PROJECTIONS)}")
     opinions, statements, questions, candidates = load_prepared(prep_dir)
     lookup, mat = load_embeddings(emb_dir)
     kw = dict(method=method, endpoint_style=endpoint_style)
     opinions["score"] = score_texts(opinions, "opinion_text", questions, lookup, mat, text_id, **kw)
+    if projection == "affine":
+        kw.update(hulls=opinion_hulls(opinions, lookup, mat), hull_key=KEY)
     statements["initial_score"] = score_texts(statements, "initial_text", questions, lookup, mat, text_id, **kw)
     statements["revised_score"] = score_texts(statements, "revised_text", questions, lookup, mat, text_id, **kw)
     qmap = statements.set_index(KEY)["question_id"]
@@ -101,13 +120,12 @@ def run_minority_analysis(opinions: pd.DataFrame, candidates: pd.DataFrame, coho
         design = build_design(op_div, phase_targets(ca, phase), "score", "score", order=order, seed=seed, columns=columns)
         designs[phase] = design
         mw = minority_weight(design, min_rounds=min_rounds)
-        res["phases"][phase] = {"weight": mw.weight, "se": mw.se, "n_targets": mw.n_rounds,
-                                "n_rounds": int(sum(len(set(d["keys"])) for d in design.values())),
-                                "true_share": mw.true_share, "t_vs_true": mw.t_vs_true, "per_level": mw.per_level.to_dict(orient="records")}
+        res["phases"][phase] = {"weight": mw.weight, "n_targets": mw.n_targets, "n_rounds": mw.n_rounds,
+                                "true_share": mw.true_share, "per_level": mw.per_level.to_dict(orient="records")}
     if include_opinions:
         sr = opinion_self_regression(op_div, "score", min_rounds=min_rounds, columns=columns)
         last = sr.iloc[-1]
-        res["phases"]["opinions"] = {"weight": float(last["minority_weight"]), "se": 0.0, "n_targets": int(last["n_targets"]),
+        res["phases"]["opinions"] = {"weight": float(last["minority_weight"]), "n_targets": int(last["n_targets"]),
                                      "true_share": float(last["true_share"]), "per_level": sr.iloc[:-1].to_dict(orient="records")}
     if n_boot:
         res["n_boot"] = n_boot
@@ -149,14 +167,14 @@ def sensitivity_grid() -> dict[str, dict]:
 
 
 def run_sensitivity(opinions: pd.DataFrame, candidates: pd.DataFrame, grid: dict[str, dict], **kw) -> pd.DataFrame:
-    """One row per grid entry: n_rounds, true_share and the minority weight (+ SE) at each phase."""
+    """One row per grid entry: n_rounds, true_share and the minority weight at each phase."""
     rows = []
     for name, spec in grid.items():
         r = run_minority_analysis(opinions, candidates, include_opinions=False, **spec, **kw)
         row = {"variant": name, **spec, "n_rounds": r["phases"]["initial_winner"]["n_rounds"],
                "true_share": r["phases"]["initial_winner"]["true_share"]}
         for ph in PHASES:
-            row[ph] = r["phases"][ph]["weight"]; row[ph + "_se"] = r["phases"][ph]["se"]
+            row[ph] = r["phases"][ph]["weight"]
         rows.append(row)
     return pd.DataFrame(rows)
 
@@ -167,8 +185,8 @@ def summarize(res: dict) -> pd.DataFrame:
         if phase not in res["phases"]:
             continue
         e = res["phases"][phase]
-        rows.append({"phase": phase, "minority_weight": e["weight"], "se": e.get("se", np.nan), "boot_se": e.get("boot_se", np.nan),
-                     "true_share": e["true_share"], "t_vs_true": e.get("t_vs_true", np.nan), "n_targets": e["n_targets"], "n_rounds": e.get("n_rounds", np.nan)})
+        rows.append({"phase": phase, "minority_weight": e["weight"], "boot_se": e.get("boot_se", np.nan),
+                     "true_share": e["true_share"], "n_targets": e["n_targets"], "n_rounds": e.get("n_rounds", np.nan)})
     return pd.DataFrame(rows)
 
 
@@ -177,7 +195,7 @@ def per_level_table(res: dict) -> pd.DataFrame:
     for phase in PHASES:
         for r in res["phases"].get(phase, {}).get("per_level", []):
             rows.append({"phase": phase, **{k: v for k, v in r.items() if k != "coefs"}})
-    return pd.DataFrame(rows).pivot(index=["n", "k", "true_share"], columns="phase", values=["minority_weight", "se", "n_rounds"])
+    return pd.DataFrame(rows).pivot(index=["n", "k", "true_share"], columns="phase", values=["minority_weight", "n_rounds"])
 
 
 def save_results(res: dict, path: Path):

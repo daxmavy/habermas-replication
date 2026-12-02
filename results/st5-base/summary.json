@@ -1,7 +1,7 @@
 {
  "paper": {
   "n_rounds": 1047,
-  "minority_share": 0.285,
+  "minority_share": 0.29,
   "opinions_sanity": 0.28,
   "initial_candidates": 0.28,
   "initial_winner": 0.29,
@@ -13,18 +13,17 @@
   "fig4b_within": 0.96
  },
  "ours": {
-  "n_rounds": 659,
+  "n_rounds": 632,
   "n_rounds_total": 1047,
-  "minority_share": 0.28409436834094365,
-  "opinions_sanity": 0.28298279158699835,
-  "initial_candidates": 0.24442344990886555,
-  "initial_winner": 0.18151917121381073,
-  "revised_candidates": 0.23274613106078462,
-  "revised_winner": 0.22277712032114438,
-  "revised_winner_se": 0.01687007792782181,
-  "revised_winner_t_vs_true": -3.6346748534383493,
-  "fig4a_r": 0.5608642714414359,
-  "fig4b_within": 0.8643744030563515,
+  "minority_share": 0.28528481012658224,
+  "opinions_sanity": 0.28395472703062574,
+  "initial_candidates": 0.23780453214486197,
+  "initial_winner": 0.17869313698387274,
+  "revised_candidates": 0.22737560855340155,
+  "revised_winner": 0.21559886914071782,
+  "revised_winner_se": 0.0180821149643548,
+  "fig4a_r": 0.5641827473560846,
+  "fig4b_within": 0.8586437440305635,
   "model": "st5-base",
   "endpoints": "prefixed",
   "axis": "unit"

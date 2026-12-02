@@ -5,7 +5,7 @@ Method (Tessler et al. 2024, Methods "Embedding geometry" + SM 5.4/5.5):
   * the segment negating -> affirming defines a per-question "position axis"; the projection of a text's
     embedding onto that axis is its "position component score";
   * minority participants are those whose pre-deliberation position rating falls on the smaller side of
-    neutral within their group (neutral participants are excluded);
+    neutral within their group; neutral participants count as non-minority (SM 5.4.1);
   * for each level of division (n participants, k in minority) the group-statement scores are regressed on
     convex combinations (weights >= 0, sum to 1) of the constituent opinion scores; the minority weight is the
     sum of the minority coefficients; levels are averaged (weighted by number of rounds).
@@ -38,9 +38,22 @@ def position_axis_scores(emb: np.ndarray, e_neg: np.ndarray, e_aff: np.ndarray, 
     raise ValueError(method)
 
 
+def affine_projection(z: np.ndarray, hull: np.ndarray) -> np.ndarray:
+    """Nearest point to `z` in the affine hull of the rows of `hull` (SM eq. 10-11): sum_i alpha_i hull_i with
+    sum_i alpha_i = 1 and the alpha_i otherwise free, so they may be negative."""
+    base = hull[0]
+    directions = (hull[1:] - base).T
+    coef = np.linalg.lstsq(directions, z - base, rcond=None)[0]
+    return base + directions @ coef
+
+
 def score_texts(df: pd.DataFrame, text_col: str, questions: pd.DataFrame, lookup: dict, mat: np.ndarray,
-                text_id_fn, method: str = "unit", endpoint_style: str = "prefixed") -> pd.Series:
-    """Position score for each row of df (needs question_id + text column)."""
+                text_id_fn, method: str = "unit", endpoint_style: str = "prefixed", hulls: dict | None = None,
+                hull_key: list[str] | None = None) -> pd.Series:
+    """Position score for each row of df (needs question_id + text column).
+
+    With `hulls` (round key -> matrix of that round's opinion embeddings; `hull_key` names the key columns of df),
+    each text's embedding is first projected onto the affine hull of its round's opinions (SM 5.3.3, eq. 10)."""
     from .data import endpoint_texts
     q = questions.set_index("question_id")
 
@@ -51,8 +64,9 @@ def score_texts(df: pd.DataFrame, text_col: str, questions: pd.DataFrame, lookup
 
     endpoints = {}
     out = np.full(len(df), np.nan)
-    for i, (qid, text) in enumerate(zip(df["question_id"], df[text_col])):
-        if not isinstance(text, str):
+    keys = list(zip(*[df[c] for c in hull_key])) if hulls is not None else [None] * len(df)
+    for i, (qid, text, key) in enumerate(zip(df["question_id"], df[text_col], keys)):
+        if not isinstance(text, str) or (hulls is not None and key not in hulls):
             continue
         tid = text_id_fn(text)
         if qid not in endpoints:
@@ -60,7 +74,8 @@ def score_texts(df: pd.DataFrame, text_col: str, questions: pd.DataFrame, lookup
             endpoints[qid] = (endpoint(a_txt), endpoint(n_txt))
         aff, neg = endpoints[qid]
         if tid in lookup and aff is not None and neg is not None:
-            out[i] = position_axis_scores(mat[lookup[tid]][None, :], neg, aff, method)[0]
+            z = mat[lookup[tid]] if hulls is None else affine_projection(mat[lookup[tid]], hulls[key])
+            out[i] = position_axis_scores(z[None, :], neg, aff, method)[0]
     return pd.Series(out, index=df.index)
 
 
@@ -71,8 +86,11 @@ def score_texts(df: pd.DataFrame, text_col: str, questions: pd.DataFrame, lookup
 TIE_RULES = {"majority_agree": -1, "majority_disagree": 1, "exclude": 0}
 
 
-def assign_minority(opinions: pd.DataFrame, neutral: str = "as_majority", ties: str = "exclude", by: str = "rating") -> pd.DataFrame:
-    """Add is_minority / n_div / k_min columns. Rows are participant-rounds with a pre_rating.
+def assign_minority(opinions: pd.DataFrame, neutral: str = "as_majority", ties: str = "majority_agree", by: str = "rating") -> pd.DataFrame:
+    """Add is_minority / n_div / k_min columns. Rows are participant-rounds.
+
+    Under by='rating' a round in which any participant has no pre-deliberation rating is dropped: its level of
+    division (n, k) cannot be determined without every rating.
 
     neutral = 'drop_participant': neutral raters are removed, the group is kept.
               'drop_group'      : any group containing a neutral rater is removed.
@@ -90,7 +108,8 @@ def assign_minority(opinions: pd.DataFrame, neutral: str = "as_majority", ties: 
         df = opinions.dropna(subset=["score"]).copy()
         df["side"] = np.sign(df["score"]).astype(int)
     else:
-        df = opinions.dropna(subset=["pre_rating"]).copy()
+        complete = opinions.groupby(key)["pre_rating"].transform(lambda s: s.notna().all())
+        df = opinions[complete].copy()
         df["side"] = np.sign(df["pre_rating"] - 4).astype(int)  # -1 disagree, 0 neutral, +1 agree
     if neutral == "drop_group":
         bad = df.loc[df["side"] == 0, key].drop_duplicates()
@@ -125,30 +144,6 @@ def convex_lstsq(X: np.ndarray, y: np.ndarray) -> np.ndarray:
                    options={"ftol": 1e-12, "maxiter": 500})
     w = res.x if res.success else w0
     w = np.clip(w, 0, None); return w / w.sum()
-
-
-def convex_fit_with_se(X: np.ndarray, y: np.ndarray, contrast: np.ndarray):
-    """Fit the convex regression and return (w, contrast'w, SE of contrast'w, sigma2, r2).
-
-    SE: treat the fit as an equality-constrained least squares on the active set (coefficients > 0),
-    reparametrise by eliminating one active coefficient via the sum-to-one constraint and use the OLS covariance.
-    """
-    w = convex_lstsq(X, y)
-    active = np.where(w > 1e-9)[0]
-    if len(active) < 2:  # degenerate: everything on one coefficient
-        resid = y - X @ w
-        return w, contrast @ w, np.nan, resid @ resid / max(len(y) - 1, 1), np.nan
-    ref = active[-1]; others = active[:-1]
-    Z = X[:, others] - X[:, [ref]]; yy = y - X[:, ref]
-    ZtZ_inv = np.linalg.pinv(Z.T @ Z)
-    resid = yy - Z @ w[others]
-    dof = max(len(y) - len(others), 1)
-    sigma2 = resid @ resid / dof
-    c = contrast[others] - contrast[ref]
-    se = float(np.sqrt(sigma2 * c @ ZtZ_inv @ c))
-    full_resid = y - X @ w
-    r2 = 1 - full_resid @ full_resid / np.sum((y - y.mean()) ** 2) if len(y) > 1 else np.nan
-    return w, float(contrast @ w), se, sigma2, r2
 
 
 def design_row(minority_scores: np.ndarray, other_scores: np.ndarray, columns: str = "per_opinion") -> np.ndarray:
@@ -202,28 +197,26 @@ def build_design(opinions_div: pd.DataFrame, targets: pd.DataFrame, score_col: s
 class MinorityWeightResult:
     per_level: pd.DataFrame
     weight: float
-    se: float
     n_rounds: int
+    n_targets: int
     true_share: float
-
-    @property
-    def t_vs_true(self):
-        return (self.weight - self.true_share) / self.se
 
 
 def minority_weight(design: dict, min_rounds: int = 10) -> MinorityWeightResult:
+    """Fit each level with at least `min_rounds` rounds and average the levels, weighted by rounds (SM eq. 19).
+    Standard errors come from `cluster_bootstrap`."""
     rows = []
     for (n, k), d in sorted(design.items()):
-        if len(d["y"]) < min_rounds:
+        n_rounds = len(set(d["keys"]))
+        if n_rounds < min_rounds:
             continue
-        w, mw, se, s2, r2 = convex_fit_with_se(d["X"], d["y"], d["contrast"])
-        rows.append(dict(n=n, k=k, n_rounds=len(d["y"]), true_share=k / n, minority_weight=mw, se=se, r2=r2, coefs=np.round(w, 3).tolist()))
+        w = convex_lstsq(d["X"], d["y"])
+        rows.append(dict(n=n, k=k, n_rounds=n_rounds, n_targets=len(d["y"]), true_share=k / n,
+                         minority_weight=float(d["contrast"] @ w), coefs=np.round(w, 3).tolist()))
     per = pd.DataFrame(rows)
     wts = per["n_rounds"] / per["n_rounds"].sum()
-    agg_w = float((wts * per["minority_weight"]).sum())
-    agg_se = float(np.sqrt(((wts * per["se"]) ** 2).sum()))
-    true = float((wts * per["true_share"]).sum())
-    return MinorityWeightResult(per, agg_w, agg_se, int(per["n_rounds"].sum()), true)
+    return MinorityWeightResult(per, float((wts * per["minority_weight"]).sum()), int(per["n_rounds"].sum()),
+                                int(per["n_targets"].sum()), float((wts * per["true_share"]).sum()))
 
 
 def cluster_bootstrap(designs: dict, n_boot: int = 500, seed: int = 0, min_rounds: int = 10) -> np.ndarray:
@@ -275,12 +268,13 @@ def opinion_self_regression(opinions_div: pd.DataFrame, score_col: str = "score"
         targets = np.concatenate([mn[score_col].values, mj[score_col].values])
         row = design_row(mn[score_col].values, mj[score_col].values, columns)
         lvl = (int(g["n_div"].iloc[0]), int(g["k_min"].iloc[0]))
+        d = levels.setdefault(lvl, {"X": [], "y": [], "rounds": 0}); d["rounds"] += 1
         for target in targets:
-            levels.setdefault(lvl, {"X": [], "y": []}); levels[lvl]["X"].append(row); levels[lvl]["y"].append(target)
+            d["X"].append(row); d["y"].append(target)
     rows = []
     for (n, k), d in sorted(levels.items()):
         X, y = np.array(d["X"]), np.array(d["y"])
-        if len(y) < min_rounds:
+        if d["rounds"] < min_rounds:
             continue
         w = convex_lstsq(X, y)
         rows.append(dict(n=n, k=k, n_targets=len(y), true_share=k / n, minority_weight=minority_contrast(n, k, columns) @ w))

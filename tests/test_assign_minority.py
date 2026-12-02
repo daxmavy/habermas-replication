@@ -83,3 +83,11 @@ def test_unanimous_round_is_dropped_under_every_tie_rule():
 def test_unknown_tie_rule_is_rejected():
     with pytest.raises(ValueError):
         assign_minority(round_of(6, 6, 2, 2), neutral="as_majority", ties="agree")
+
+
+def test_round_with_a_missing_rating_is_dropped():
+    """Without every rating the round's level of division (n, k) is unknown, so the round cannot be placed."""
+    ratings = pd.concat([round_of(6, 6, 2, np.nan, launch="L1"), round_of(6, 6, 6, 2, launch="L2")])
+    out = assign_minority(ratings, neutral="as_majority", ties="majority_agree")
+
+    assert out["launch_id"].unique().tolist() == ["L2"]

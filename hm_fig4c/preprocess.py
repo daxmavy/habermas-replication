@@ -1,8 +1,8 @@
 """Port of the pre-registered preprocessing in google-deepmind/habermas_machine/analysis/live_loading.py:
   * keep participant-iteration rows with a human opinion and at least one non-mock rating/ranking;
   * drop groups (launch_ids) containing participants who did the task more than once (keep their richest instance);
-  * keep only the first `num_groups` groups that have >= min_num_rounds rounds with >= min_num_iterations iterations
-    of >= min_num_citizens participants (pre-registered sample sizes).
+  * keep only the first `num_groups` groups, by start time, that have >= min_num_rounds rounds with
+    >= min_num_iterations iterations of >= min_num_citizens participants (pre-registered sample sizes).
 """
 from __future__ import annotations
 
@@ -39,12 +39,19 @@ def filter_groups_with_repeat_participants(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def filter_by_number_of_groups_of_min_size(df: pd.DataFrame, *, min_num_citizens=4, min_num_iterations=2, min_num_rounds=3, num_groups=100) -> pd.Series:
-    """Return the launch_ids kept (mirrors live_loading, including the `head(num_groups)` after value_counts)."""
+    """Return the launch_ids kept: the first `num_groups` eligible groups by start time.
+
+    live_loading keeps `head(num_groups)` of a chain of `value_counts()`, so which groups it keeps when more than
+    `num_groups` are eligible depends on how pandas orders tied counts, and that differs between pandas versions.
+    Only cohort 1 has a surplus (106 eligible, 100 pre-registered).  Taking the first 100 by start time reproduces
+    the 485 participants SM 4.4.1 reports for cohort 1; neither pandas ordering does (484 and 490).
+    """
     c = df[["launch_id", "round_id", "iteration_index"]].value_counts().rename("count").reset_index()
     c = c[c["count"] >= min_num_citizens][["launch_id", "round_id"]].value_counts().rename("count").reset_index()
-    c = c[c["count"] >= min_num_iterations]["launch_id"].value_counts().reset_index().set_axis(["launch_id", "count"], axis=1)
-    groups = c[c["count"] >= min_num_rounds]["launch_id"].head(num_groups)
-    return groups
+    c = c[c["count"] >= min_num_iterations]["launch_id"].value_counts()
+    eligible = c[c >= min_num_rounds].index
+    start = df[df["launch_id"].isin(eligible)].groupby("launch_id")["monotonic_timestamp"].min().sort_values(kind="stable")
+    return pd.Series(start.index[:num_groups], name="launch_id")
 
 
 def preregistered_launches(comps: pd.DataFrame) -> dict[str, np.ndarray]:
